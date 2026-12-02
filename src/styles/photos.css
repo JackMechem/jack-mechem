@@ -1,0 +1,247 @@
+/* ==========================================================================
+   Photos: frames of film on a light table, the film canisters, the home
+   page's drifting strip, /photos (the rolls and their galleries) and the
+   loupe (a photo full screen, in the viewer).
+   Components: components/photos/*, app/(site)/photos/page.tsx
+
+   The film, the canisters and the photo viewer are physical-ish things, so
+   like the video screen in music.css they keep their own colours. The amber
+   of the film's edge print is the one extra colour, used only on film. The
+   light table is bright in the light theme and turned down low in the dark.
+   ========================================================================== */
+
+/* ---- Light table ----------------------------------------------------------------------
+   The surface the film sits on. --holes is the sprocket-hole pattern, drawn in
+   the colour of whatever is behind the film (the light, here).               */
+.lighttable {
+  --film: #110f0d;
+  --edge: #f0a640;
+  --holes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4.75 2'%3E%3Crect x='.975' width='2.8' height='2' rx='.45' fill='%23fbf4e6'/%3E%3C/svg%3E");
+  position: relative; padding: clamp(18px, 3vw, 40px) var(--pad);
+  background: radial-gradient(130% 100% at 50% 40%, #fffbf2 0%, #f6ecd9 65%, #eadcc1 100%);
+  border-bottom: 1px solid var(--ink);
+}
+[data-theme="dark"] .lighttable {
+  --holes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4.75 2'%3E%3Crect x='.975' width='2.8' height='2' rx='.45' fill='%23463e34'/%3E%3C/svg%3E");
+  background: radial-gradient(130% 100% at 50% 40%, #37302a 0%, #29241f 60%, #1e1b18 100%);
+}
+
+/* ---- Film ------------------------------------------------------------------------------
+   .film sets the height of the pictures (--h); everything else is measured in
+   --u, one millimetre of real 35mm film at that size (a frame is 24mm tall).   */
+.film { --h: 190px; --u: calc(var(--h) / 24); display: flex; }
+
+/* One frame: the picture with its strip of film (components/photos/Negative.tsx). */
+.neg {
+  --rebate: calc(var(--u) * 4.6);   /* the film above and below the picture */
+  --hole-y: calc(var(--u) * .55);   /* sprocket holes, from the film's edge */
+  position: relative; flex: none; display: block; margin: 0; border: 0; border-radius: 0; cursor: zoom-in;
+  padding: var(--rebate) calc(var(--u) * .8);
+  background-color: var(--film);
+  /* sprocket holes, top and bottom: `round` fits a whole number into each frame, so they line up across frames */
+  background-image: var(--holes), var(--holes);
+  background-size: calc(var(--u) * 4.75) calc(var(--u) * 2);
+  background-position: 0 var(--hole-y), 0 calc(100% - var(--hole-y));
+  background-repeat: round no-repeat;
+}
+span.neg { cursor: inherit; }
+.neg-pic { position: relative; display: block; height: var(--h); aspect-ratio: var(--ar); overflow: hidden; background: var(--tone, #3a342c); }
+.neg-pic img { object-fit: cover; transition: filter .25s ease, scale .4s ease; }
+.neg-pic::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 0 var(--edge); transition: box-shadow .15s ease; }
+button.neg:hover .neg-pic img { filter: brightness(1.06) saturate(1.05); scale: 1.025; }
+button.neg:hover .neg-pic::after, .neg[aria-current] .neg-pic::after { box-shadow: inset 0 0 0 2px var(--edge); }
+.neg:focus-visible { outline: 3px solid var(--edge); outline-offset: -3px; }
+
+/* The edge print, between the picture and the bottom sprocket holes. */
+.neg-edge {
+  position: absolute; left: calc(var(--u) * 1.4); right: calc(var(--u) * 1.4); top: calc(100% - var(--rebate) + var(--u) * .35);
+  display: flex; align-items: center; gap: calc(var(--u) * 1.8); overflow: hidden; white-space: nowrap;
+  color: var(--edge); font: 700 max(7px, calc(var(--u) * 1.45))/1 var(--display); font-stretch: var(--display-stretch); letter-spacing: .08em; text-transform: uppercase;
+}
+.neg-stock { margin-left: auto; }
+
+/* ---- Film canisters (CanisterShelf.tsx, Canister.tsx) ------------------------------------
+   Canisters stand on a ledge. Each one's film sticks out of its felt lip by
+   --pull: the leader at rest, more on hover, the first frames when picked.
+   The canister's box grows with it, so the ones beside it make room.          */
+.cans {
+  --can-h: clamp(150px, 13vw, 196px);
+  --caption-w: 220px;                 /* room for the name under each canister */
+  --ledge: calc(24px + var(--can-h));
+  display: flex; align-items: flex-start; gap: clamp(18px, 2.4vw, 40px); margin: 0; padding: 24px var(--pad) 4px; list-style: none; overflow-x: auto; scrollbar-width: none;
+  background: linear-gradient(var(--film), var(--film)) 0 var(--ledge) / 100% 6px no-repeat;
+}
+.cans::-webkit-scrollbar { display: none; }
+.cans li { flex: none; }
+.can {
+  --can-w: calc(var(--can-h) * 100 / 160);
+  --pull: calc(var(--can-h) * .2);
+  all: unset; box-sizing: border-box; cursor: pointer; position: relative; display: block;
+  width: max(calc(var(--can-w) + var(--pull)), var(--caption-w)); transition: width .5s cubic-bezier(.2,.8,.2,1);
+}
+.can:hover { --pull: calc(var(--can-h) * .75); }
+.can[aria-pressed="true"] { --pull: calc(var(--can-h) * 2.1); }
+.can:focus-visible { outline: 3px solid var(--edge); outline-offset: 6px; }
+.can-body { position: relative; z-index: 1; display: block; width: var(--can-w); height: var(--can-h); filter: drop-shadow(0 8px 8px #0005); transition: translate .3s ease; }
+.can:hover .can-body { translate: 0 -5px; }
+.can-brand { font: 900 11px/1 var(--display); font-stretch: var(--display-stretch); letter-spacing: .14em; }
+.can-line { font: 900 26px/1 var(--display); font-stretch: var(--display-stretch); }
+.can-speed { font: 900 19px/1 var(--display); font-stretch: var(--display-stretch); }
+.can-tape { font: 800 10px/1 var(--display); font-stretch: var(--display-stretch); letter-spacing: .04em; }
+
+/* the film, coming out of the lip; right-aligned so frames appear from the canister as it widens */
+.can-film {
+  position: absolute; z-index: 0; left: calc(var(--can-w) * .88); top: calc(var(--can-h) * 85 / 160); translate: 0 -50%;
+  display: flex; justify-content: flex-end; overflow: hidden;
+  width: calc(var(--pull) + var(--can-w) * .12); transition: width .5s cubic-bezier(.2,.8,.2,1);
+}
+/* The film fills the opening (so it always runs back into the canister, under the lip); when the
+   opening is narrower than its frames, the end nearest the canister is cut off instead. */
+.film--leader { --h: calc(var(--can-h) * .43); flex: 1 0 auto; min-width: max-content; filter: drop-shadow(0 4px 4px #0004); }
+.can-tail {
+  flex: 1 0 0; margin-right: -1px; background-color: var(--film);
+  background-image: var(--holes), var(--holes);
+  background-size: calc(var(--u) * 4.75) calc(var(--u) * 2);
+  background-position: 0 calc(var(--u) * .55), 0 calc(100% - var(--u) * .55);
+  background-repeat: round no-repeat;
+}
+.film--leader .neg-pic img { scale: 1; }
+/* the leader's tongue: the film cut down to its top half at the very end */
+.can-tongue {
+  flex: none; width: calc(var(--h) * .75); margin-left: -1px;
+  background: var(--holes) 0 calc(var(--u) * .55) / calc(var(--u) * 4.75) calc(var(--u) * 2) round no-repeat, var(--film);
+  clip-path: polygon(0 0, 100% 0, 100% 34%, 92% 44%, 30% 47%, 18% 62%, 12% 100%, 0 100%);
+}
+.can-caption { display: grid; gap: 3px; width: var(--caption-w); margin-top: 30px; }
+.can-caption b { font: 800 22px/1 var(--display); font-stretch: var(--display-stretch); text-transform: uppercase; }
+.can-caption small { font-size: 14px; opacity: .7; }
+.can:hover .can-caption b, .can[aria-pressed="true"] .can-caption b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+
+/* ---- Home: the light table holds the drifting strip and the canisters ----------------- */
+.lighttable--home { padding-left: 0; padding-right: 0; }
+.strip-scroll { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.strip-scroll::-webkit-scrollbar { display: none; }
+.film--strip { --h: clamp(150px, 19vw, 260px); width: max-content; }
+.lighttable--home .cans { margin-top: clamp(14px, 2vw, 28px); }
+.lighttable--cans { padding-top: 6px; padding-left: 0; padding-right: 0; }
+
+/* ---- /photos: a roll (PhotoLibrary.tsx) ------------------------------------------------- */
+.roll { scroll-margin-top: var(--bar); }
+.roll-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; padding: 30px var(--pad) 16px; border-bottom: 1px solid var(--ink); }
+.roll-head h2 { margin: 8px 0 0; font: 900 calc(clamp(44px, 6vw, 96px) / var(--dw))/.86 var(--display); font-stretch: var(--display-stretch); text-transform: uppercase; }
+.roll-side { display: flex; flex-direction: column; align-items: flex-end; gap: 14px; }
+.roll-meta { margin: 0; text-align: right; line-height: 1.6; }
+.roll-notes { max-width: 68ch; margin: 0; padding: 16px var(--pad); border-bottom: 1px solid var(--ink); }
+.roll-empty { padding: 40px var(--pad); }
+.roll > .lighttable { border-bottom: 0; }
+
+/* The gallery (PhotoGallery.tsx): large framed prints hung close together.
+   PhotoGallery decides which photos share a row (one to three); here, each
+   print in a row grows in proportion to its aspect ratio, so the row fills
+   the width with every print the same height. The gap leaves room for the
+   prints' cream mats (drawn outside them) plus a narrow strip of wall.      */
+.gallery { --mat: clamp(4px, .45vw, 8px); --gap: clamp(18px, 1.6vw, 28px); display: grid; gap: var(--gap); padding: var(--mat); }
+.gal-row { display: flex; gap: var(--gap); }
+.gal-print {
+  position: relative; flex: var(--ar) 1 0; min-width: 0; display: block; aspect-ratio: var(--ar); padding: 0; border: 0; cursor: zoom-in; overflow: hidden;
+  box-shadow: 0 0 0 var(--mat) #f3ecdf, 0 14px 34px #0007;
+}
+.gal-print img { object-fit: cover; transition: scale .5s ease; }
+.gal-print:hover img { scale: 1.015; }
+.gal-print:focus-visible { outline: 3px solid var(--edge); outline-offset: calc(var(--mat) + 4px); }
+/* the photo a link pointed at (e.g. from the home page's film strip): its mat glows amber for a moment */
+.gal-print[data-found] { animation: gal-found 2.2s ease-out; }
+@keyframes gal-found {
+  0%, 45% { box-shadow: 0 0 0 var(--mat) var(--edge), 0 0 0 calc(var(--mat) + 3px) #f0a64066, 0 14px 34px #0007; }
+}
+/* frame number and title, over the bottom of the print on hover */
+.gal-label {
+  position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: baseline; gap: 10px; padding: 40px 16px 14px;
+  background: linear-gradient(transparent, #000b); color: #f3ecdf; text-align: left; white-space: nowrap;
+  opacity: 0; translate: 0 6px; transition: opacity .2s ease, translate .2s ease;
+}
+.gal-print:hover .gal-label, .gal-print:focus-visible .gal-label { opacity: 1; translate: none; }
+.gal-label .cap { opacity: .7; }
+.gal-title { overflow: hidden; text-overflow: ellipsis; font-size: 16px; }
+
+/* ---- The viewer (PhotoViewer.tsx) ---------------------------------------------------------
+   Full screen in the loupe: the photo as a print, its notes on the right,
+   the roll's film underneath.                                             */
+.pv {
+  --film: #110f0d;
+  --edge: #f0a640;
+  --holes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4.75 2'%3E%3Crect x='.975' width='2.8' height='2' rx='.45' fill='%232c2823'/%3E%3C/svg%3E");
+  display: grid; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: "stage notes" "film film";
+  width: 100%; height: 100%; background: #0c0b0a; color: var(--ink);
+}
+
+.pv-stage { --sx: clamp(56px, 5vw, 80px); --sy: clamp(24px, 3.5vh, 44px); grid-area: stage; position: relative; display: grid; place-items: center; min-height: 0; container-type: size; touch-action: pan-y; }
+/* the photo as a print with a cream border, as large as fits */
+.pv-print {
+  position: relative; aspect-ratio: var(--ar);
+  width: min(calc(100cqw - 2 * var(--sx)), calc((100cqh - 2 * var(--sy)) * var(--ar)));
+  box-shadow: 0 0 0 clamp(5px, .6vw, 10px) #f3ecdf, 0 24px 60px #000c;
+}
+.pv-print img { object-fit: cover; }
+.pv-preload { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
+
+.pv-nav {
+  position: absolute; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; cursor: pointer;
+  border: 1px solid #ebe3d255; background: #0c0b0acc; color: #ebe3d2;
+}
+.pv-nav svg { width: 22px; height: 22px; }
+.pv-nav:hover { background: #ebe3d2; color: #0c0b0a; }
+.pv-nav.prev { left: 10px; }
+.pv-nav.next { right: 10px; }
+
+.pv-notes { grid-area: notes; display: flex; flex-direction: column; gap: 22px; min-height: 0; overflow-y: auto; padding: 18px 24px 22px; border-left: 1px solid #ebe3d22e; }
+.pv-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.pv-top > .cap { white-space: nowrap; }
+.pv-of { opacity: .55; }
+.pv-button { display: inline-flex; align-items: center; gap: 8px; padding: 9px 12px; border: 1px solid #ebe3d255; background: none; color: inherit; cursor: pointer; white-space: nowrap; }
+.pv-button:hover { background: var(--ink); color: var(--paper); }
+.pv-text { display: grid; gap: 14px; }
+.pv-roll { margin: 0; color: var(--edge); }
+.pv-text h2 { margin: 0; font: 900 calc(clamp(36px, 3.4vw, 58px) / var(--dw))/.88 var(--display); font-stretch: var(--display-stretch); text-transform: uppercase; overflow-wrap: anywhere; }
+.pv-caption { margin: 0; font-size: 17px; line-height: 1.55; opacity: .88; white-space: pre-line; }
+.pv-facts { display: grid; margin: auto 0 0; border-top: 1px solid #ebe3d22e; }
+.pv-facts div { display: grid; grid-template-columns: 90px 1fr; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid #ebe3d22e; }
+.pv-facts dt { opacity: .6; }
+.pv-facts dd { margin: 0; font-size: 15px; }
+
+/* the roll's film (FilmSelector.tsx): the frame on show lit, the rest dimmed */
+.selector { grid-area: film; overflow-x: auto; padding: 12px 0 14px; border-top: 1px solid #ebe3d21f; scrollbar-width: thin; scrollbar-color: #ebe3d240 transparent; }
+.film--selector { --h: 84px; width: max-content; padding: 0 16px; }
+.selector .neg { cursor: pointer; }
+.selector .neg-pic img { filter: brightness(.55) saturate(.8); }
+.selector .neg[aria-current] .neg-pic img, .selector button.neg:hover .neg-pic img { filter: none; }
+
+/* ---- The loupe (Loupe.tsx): a full-screen dialog holding a viewer ---------------------- */
+.loupe { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #0c0b0a; color: var(--ink); }
+.loupe::backdrop { background: #000; }
+
+/* ---- Responsive ---------------------------------------------------------------------- */
+@media (max-width: 980px) {
+  .roll-side { align-items: flex-start; }
+  .roll-meta { text-align: left; }
+
+  .pv { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto; grid-template-areas: "stage" "film" "notes"; }
+  .pv-stage { --sx: 16px; --sy: 18px; }
+  .pv-nav { top: auto; bottom: 8px; translate: none; width: 40px; height: 40px; }
+  .pv-notes { gap: 14px; padding: 12px 16px 18px; border-left: 0; border-top: 1px solid #ebe3d22e; }
+  .pv-notes { max-height: 34dvh; }
+  .pv-text h2 { font-size: calc(clamp(30px, 8vw, 44px) / var(--dw)); }
+  .pv-caption { font-size: 16px; }
+  .pv-facts { margin-top: 0; }
+  .film--selector { --h: 60px; }
+  .selector { padding: 8px 0 10px; }
+}
+@media (max-width: 760px) {
+  .cans { --can-h: 136px; --caption-w: 190px; }
+  .can[aria-pressed="true"] { --pull: calc(var(--can-h) * 1.5); }
+  .gallery { --gap: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .neg-pic img, .neg-pic::after, .can, .can-film, .can-body, .gal-print img, .gal-label { transition: none; }
+}

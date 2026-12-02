@@ -15,6 +15,7 @@
 @import "./crate-real.css";  /* home: work crates, "real" 3D look (CRATE_LOOK in CrateBrowser.tsx) */
 @import "./shelf.css";       /* home: work, "shelf" layout + the Crate / Shelf switch */
 @import "./music.css";       /* home: gigs + archive video player */
+@import "./photos.css";      /* home: film strip + rolls; /photos galleries; the loupe */
 @import "./about.css";       /* home: about + contact */
 @import "./gatefold.css";    /* record preview overlay */
 @import "./case-study.css";  /* /work/[slug] */

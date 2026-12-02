@@ -62,4 +62,44 @@ export default defineSchema({
     creditUrl: v.optional(v.string()),
     order: v.number(),
   }).index("by_order", ["order"]),
+
+  /** a roll of film: a set of photos shown together as one contact sheet */
+  rolls: defineTable({
+    slug: v.string(),
+    name: v.string(),
+    /** printed along the film's edge, e.g. "Kodak Gold 200" */
+    stock: v.string(),
+    camera: v.optional(v.string()),
+    location: v.optional(v.string()),
+    /** free text, e.g. "Nov 2026" */
+    date: v.optional(v.string()),
+    notes: v.optional(v.string()),
+    published: v.boolean(),
+    order: v.number(),
+  })
+    .index("by_slug", ["slug"])
+    .index("by_order", ["order"]),
+
+  photos: defineTable({
+    roll: v.id("rolls"),
+    /** the image in Convex file storage (deleted along with the photo) */
+    file: v.optional(v.id("_storage")),
+    /** where the image is served from: the stored file's URL */
+    src: v.string(),
+    /** the scan's file name, e.g. "dsc-0302" (pnpm photos skips ones already on the roll) */
+    name: v.optional(v.string()),
+    width: v.number(),
+    height: v.number(),
+    /** average colour (#rrggbb), shown while the image loads */
+    tone: v.optional(v.string()),
+    title: v.optional(v.string()),
+    caption: v.optional(v.string()),
+    alt: v.optional(v.string()),
+    /** the number on the film's edge, e.g. "14A"; empty = its position on the roll */
+    frame: v.optional(v.string()),
+    /** shown in the film strip on the home page */
+    featured: v.boolean(),
+    /** position within its roll, lowest first */
+    order: v.number(),
+  }).index("by_roll", ["roll", "order"]),
 });

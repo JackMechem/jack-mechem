@@ -6,13 +6,15 @@
  *   Work      #crate    the record crates (or the shelf layout)
  *   Gigs      #gigs     upcoming gigs
  *   Archive   #archive  video clips (hidden when there are none)
+ *   Photos    #photos   a strip of film + the rolls as canisters (hidden when there are none)
  *   About     #about    bio + skills   ┐ one page stop
  *   Contact   #contact  email + links  ┘
  *
  * Content comes from Convex (lib/content.ts), cached for an hour and
  * refreshed instantly when you save in /admin.
  */
-import { getClips, getShelves, getUpcomingGigs } from "@/lib/content";
+import Link from "next/link";
+import { getClips, getRolls, getShelves, getUpcomingGigs } from "@/lib/content";
 import { pad2 } from "@/lib/format";
 import { SectionHead } from "@/components/layout/SectionHead";
 import { RecordPreview } from "@/components/records/RecordPreview";
@@ -24,6 +26,9 @@ import { GigList } from "@/components/home/GigList";
 import { ClipPlayer } from "@/components/home/ClipPlayer";
 import { About } from "@/components/home/About";
 import { Contact } from "@/components/home/Contact";
+import { FilmStrip } from "@/components/photos/FilmStrip";
+import { CanisterShelf } from "@/components/photos/CanisterShelf";
+import { Arrow } from "@/components/layout/Arrow";
 
 // Re-render at least hourly so past gigs drop off.
 export const revalidate = 3600;
@@ -31,7 +36,8 @@ export const revalidate = 3600;
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 export default async function Home() {
-  const [{ shelves, projects }, gigs, clips] = await Promise.all([getShelves(), getUpcomingGigs(), getClips()]);
+  const [{ shelves, projects }, gigs, clips, rolls] = await Promise.all([getShelves(), getUpcomingGigs(), getClips(), getRolls()]);
+  const frames = rolls.reduce((n, r) => n + r.photos.length, 0);
 
   // each record's sleeve colour alternates by its position within its crate
   const sleeveIndex = Object.fromEntries(shelves.flatMap((s) => s.projects.map((p, i) => [p.slug, i])));
@@ -81,6 +87,20 @@ export default async function Home() {
         <section className="section" id="archive">
           <SectionHead title="Archive" caption={["recordings from past shows", plural(clips.length, "clip")]} />
           <ClipPlayer clips={clips} />
+        </section>
+      )}
+
+      {rolls.length > 0 && (
+        <section className="section" id="photos">
+          <SectionHead title="Photos" caption={["shot on film", `${plural(rolls.length, "roll")} · ${plural(frames, "frame")}`]}>
+            <Link className="btn" href="/photos">
+              All rolls <Arrow />
+            </Link>
+          </SectionHead>
+          <div className="lighttable lighttable--home">
+            <FilmStrip rolls={rolls} />
+            <CanisterShelf rolls={rolls} />
+          </div>
         </section>
       )}
 

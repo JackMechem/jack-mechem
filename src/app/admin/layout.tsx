@@ -1,6 +1,6 @@
 /**
  * Layout for /admin: shows the sign-in form until you're signed in, then the
- * tabs (Gigs / Clips / Projects), "View site" and "Sign out".
+ * tabs (Gigs / Clips / Projects / Photos), "View site" and "Sign out".
  * Each admin page also checks isAdmin() itself, since layouts don't guard
  * the pages rendered inside them.
  */

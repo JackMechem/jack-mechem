@@ -9,10 +9,10 @@
 import "server-only";
 import { cache } from "react";
 import { todayInLA } from "./format";
-import type { Clip, Crate, Gig, Project, ProjectWithBody, Shelf } from "./types";
+import type { Clip, Crate, Gig, Project, ProjectWithBody, Roll, Shelf } from "./types";
 
 /** Cache tags: the admin actions call updateTag(TAGS.x) after saving. */
-export const TAGS = { gigs: "gigs", projects: "projects", clips: "clips" } as const;
+export const TAGS = { gigs: "gigs", projects: "projects", clips: "clips", photos: "photos" } as const;
 
 /**
  * Run a public Convex query over plain HTTP, so Next's fetch cache can store
@@ -60,6 +60,15 @@ export const getProject = cache((slug: string) => convexQuery<ProjectWithBody | 
 export const getClips = cache(async () => {
   try {
     return await convexQuery<Clip[]>("clips:list", {}, TAGS.clips);
+  } catch {
+    return [];
+  }
+});
+
+/** Published rolls of film with their photos. An extra like clips: empty if Convex is down. */
+export const getRolls = cache(async () => {
+  try {
+    return (await convexQuery<Roll[]>("rolls:library", {}, TAGS.photos)).filter((r) => r.photos.length);
   } catch {
     return [];
   }

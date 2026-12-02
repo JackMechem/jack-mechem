@@ -6,14 +6,17 @@ import { Arrow } from "@/components/layout/Arrow";
 
 type Action = (form: FormData) => Promise<void>;
 
-/** Up / down reorder buttons. The action receives `id` and `dir` ("up" | "down"). */
-export function MoveButtons({ action, id, index, count, label }: { action: Action; id: string; index: number; count: number; label: string }) {
+/** Up / down reorder buttons. The action receives `id`, `dir` ("up" | "down") and any extra `fields`. */
+export function MoveButtons({ action, id, index, count, label, fields = {} }: { action: Action; id: string; index: number; count: number; label: string; fields?: Record<string, string> }) {
   return (
     <>
       {(["up", "down"] as const).map((dir) => (
         <form key={dir} action={action}>
           <input type="hidden" name="id" value={id} />
           <input type="hidden" name="dir" value={dir} />
+          {Object.entries(fields).map(([name, value]) => (
+            <input key={name} type="hidden" name={name} value={value} />
+          ))}
           <button className="btn admin-move" disabled={dir === "up" ? index === 0 : index === count - 1} aria-label={`Move ${label} ${dir}`}>
             <Arrow dir={dir} />
           </button>

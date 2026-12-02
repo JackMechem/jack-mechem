@@ -12,7 +12,9 @@ import type * as clips from "../clips.js";
 import type * as crates from "../crates.js";
 import type * as gigs from "../gigs.js";
 import type * as helpers from "../helpers.js";
+import type * as photos from "../photos.js";
 import type * as projects from "../projects.js";
+import type * as rolls from "../rolls.js";
 
 import type {
   ApiFromModules,
@@ -25,7 +27,9 @@ declare const fullApi: ApiFromModules<{
   crates: typeof crates;
   gigs: typeof gigs;
   helpers: typeof helpers;
+  photos: typeof photos;
   projects: typeof projects;
+  rolls: typeof rolls;
 }>;
 
 /**

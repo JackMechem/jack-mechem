@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit && tsc -p convex --noEmit",
     "check": "pnpm typecheck && pnpm lint",
     "icons": "scripts/brand/render.sh",
-    "seed": "node --env-file=.env.local scripts/seed.mjs"
+    "seed": "node --env-file=.env.local scripts/seed.mjs",
+    "photos": "node --env-file=.env.local scripts/import-photos.mjs"
   },
   "dependencies": {
     "@vercel/blob": "^2.8.2",
@@ -30,6 +31,7 @@
     "@types/react-dom": "19.2.3",
     "eslint": "10.4.0",
     "eslint-config-next": "16.2.6",
+    "sharp": "0.34.5",
     "typescript": "6.0.3"
   }
 }

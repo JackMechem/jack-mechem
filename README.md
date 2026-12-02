@@ -1,6 +1,6 @@
 # jackmechem.dev
 
-My portfolio: projects presented as vinyl records in milk crates, plus my gigs and live clips.
+My portfolio: projects presented as vinyl records in milk crates, plus my gigs, live clips and film photography.
 
 **Live:** [jackmechem.dev](https://www.jackmechem.dev) · **Admin:** [jackmechem.dev/admin](https://www.jackmechem.dev/admin)
 
@@ -36,6 +36,10 @@ Most changes don't need any code: sign in at `/admin`.
 | **Add a category (crate)** | `/admin/projects` → the "New crate name" box at the bottom. Crates can only be deleted once they're empty. |
 | **Add a project screenshot** | Put the image in `public/projects/`, then type its path (e.g. `/projects/my-app.png`) into the editor. Extra screenshots go in **More screenshots** (`/projects/x.png \| caption`, one per line); the case study shows them all in a viewer, main image first. Uploading straight from the editor also works if Vercel Blob is set up (see [Environment variables](#environment-variables)). |
 | **Add a video to the Archive** | Put the MP4 in `public/clips/` (keep it short, 720p), then on `/admin/clips` type its path (e.g. `/clips/my-gig.mp4`), title, detail and "Filmed by". Commit and push so the file reaches the live site. |
+| **Add a roll of film** | Run `pnpm photos --roll "Getty Center" --stock "Kodak Gold 200" --location "Los Angeles" --publish ~/scans/*.jpg` (any image files). It trims plain scan borders, keeps full resolution (up to 4000px), uploads the photos to Convex file storage and adds the roll. Nothing to commit. Without `--publish` the roll starts as a draft. |
+| **Caption photos, pick the home-page strip** | `/admin/photos` → **Photos & captions** → **Caption the next one**. **Save & next** steps through the roll. Tick **On the home page** for the photos in the home page's film strip (with fewer than four ticked, it shows the first six of each roll). |
+| **Add a few photos to a roll, reorder, move or delete them** | The same roll page. Upload photos there (they're shrunk to 4000px in the browser first and stored in Convex). Deleting a photo or roll deletes its images too. The roll's details (film stock, camera, place, date, notes, Published) are at the top. |
+| **Add a film stock to pick from** | Add it to `src/lib/filmStocks.ts` (name, and its canister colours). It shows up in the roll editor's Film stock menu. |
 | **Change the bio, skills, CV entries, hero text, links** | Edit `src/content/site.ts`, then push. |
 | **Change the logo / favicon / share image** | Edit the sources in `scripts/brand/`, run `pnpm icons`, then push. |
 
@@ -76,10 +80,10 @@ pnpm build       # optional: a full production build
                                                       Convex: queries (public) · mutations (need ADMIN_SECRET)
 ```
 
-- **Reading.** Pages call the functions in `src/lib/content.ts`, which run Convex's *public* queries over HTTP. Next.js caches the results for an hour under a tag (`projects`, `clips`, `gigs`). If Convex is down during a refresh, the last good page keeps being served.
+- **Reading.** Pages call the functions in `src/lib/content.ts`, which run Convex's *public* queries over HTTP. Next.js caches the results for an hour under a tag (`projects`, `clips`, `gigs`, `photos`). If Convex is down during a refresh, the last good page keeps being served.
 - **Writing.** The admin forms call server actions in `src/app/admin/_actions/`. Those run on the server and call Convex mutations with `ADMIN_SECRET`. Each mutation checks that secret, so nothing from the browser can change data. After a save, the action clears the matching cache tag, so the public site updates immediately.
 - **Signing in.** `/admin` has a single password (`ADMIN_PASSWORD`). Signing in sets a signed, httpOnly cookie (see `src/lib/auth.ts`). There are no user accounts.
-- **Files.** Images and videos are served from `public/`. Optional uploads from the admin go to Vercel Blob instead (`src/app/admin/upload/route.ts`).
+- **Files.** Images and videos are served from `public/`. Optional uploads from the admin go to Vercel Blob instead (`src/app/admin/upload/route.ts`). Photos (/photos) are the exception: they're in Convex file storage, next to their captions, so a roll is all in one place.
 - **Static pages.** The home page, case studies and CV are pre-rendered and re-rendered at least hourly. New projects get pages on first visit (no rebuild needed). Drafts return 404.
 
 ---
@@ -88,9 +92,9 @@ pnpm build       # optional: a full production build
 
 ```
 convex/                     Database: schema + functions (deployed to Convex, not Vercel)
-  schema.ts                   tables: projects, crates, clips, gigs
+  schema.ts                   tables: projects, crates, clips, gigs, rolls, photos
   projects.ts crates.ts       queries (public) + mutations (admin, need the secret)
-  clips.ts gigs.ts
+  clips.ts gigs.ts rolls.ts photos.ts
   helpers.ts                  admin check, input validation, ordering (↑/↓)
   _generated/                 generated by Convex; don't edit
 
@@ -100,11 +104,13 @@ src/
     (site)/                   public pages, sharing the top bar + footer (layout.tsx)
       page.tsx                  home: one section per component in components/home
       work/[slug]/page.tsx      a case study
+      photos/page.tsx           the rolls of film, each a gallery of prints
       cv/page.tsx               printable CV
     admin/                    the admin panel
       layout.tsx                sign-in gate + tabs
       page.tsx                  Gigs        clips/page.tsx   Clips
       projects/page.tsx         Projects    projects/[id]/   project editor
+      photos/page.tsx           Rolls       photos/[id]/     a roll: its photos + captions
       upload/route.ts           Vercel Blob upload token (optional)
       _actions/                 server actions, one file per area (+ shared.ts helpers)
       _components/              admin forms and list controls
@@ -119,6 +125,9 @@ src/
                                 CrateBrowser, GigList, ClipPlayer, About, Contact,
                                 plus CopyEmail
     case-study/               ScreenshotViewer (screenshots + full-screen zoom)
+    photos/                   Negative (a frame of film), Canister + CanisterShelf (the rolls),
+                                PhotoViewer (photo + notes + FilmSelector), Loupe (full screen),
+                                PhotoLibrary (/photos), PhotoGallery, FilmStrip (home)
     cv/                       PrintButton
 
   content/site.ts           copy and details that rarely change (bio, skills, CV, links)
@@ -130,6 +139,7 @@ src/
     convex-admin.ts           server-side Convex client + admin secret
     types.ts                  Project, Clip, Gig… (derived from the Convex schema)
     format.ts                 dates, pad2, fitStyle (fit long titles)
+    filmStocks.ts             the film stocks a roll can be on, and their canister colours
     theme.ts wheel.ts         small shared constants / helpers
   styles/                   all CSS: one file per area, imported by index.css
 
@@ -157,10 +167,11 @@ Plain CSS, no framework. Everything is in `src/styles/`, one file per area, all 
 | `records.css` | sleeve covers, records and labels, tracklists (shared) |
 | `hero.css` · `crate.css` · `music.css` · `about.css` | the home page sections |
 | `gatefold.css` | the record preview overlay |
+| `photos.css` | film frames, the light table, the canisters, the home strip, the photo viewer, the /photos gallery and the loupe |
 | `case-study.css` · `viewer.css` · `cv.css` · `admin.css` | the other pages (`viewer.css`: case-study screenshots) |
 
 - **Class names are prefixed by area** (`.crate-…`, `.gatefold-…`, `.case-…`, `.admin-…`). To find a rule, search for the prefix.
-- **Two colours only:** `--paper` and `--ink`. Dark mode (the default) swaps them via `<html data-theme>`. Always use the variables, never hard-coded colours, so both themes keep working.
+- **Two colours only:** `--paper` and `--ink`. Dark mode (the default) swaps them via `<html data-theme>`. Always use the variables, never hard-coded colours, so both themes keep working. (Exceptions are physical things that look the same in either theme: the video screen, and the film and light table in `photos.css`, whose amber edge print is the one extra colour.)
 - **Fonts:** Instrument Sans everywhere, loaded in `app/layout.tsx`. Titles (`--display`) use its condensed width: every title rule sets `font-stretch: var(--display-stretch)`, so add that line to any new title style. `--dw` (in `base.css`) scales the fluid title sizes to the face's width; if you change fonts, set it to the new face's width relative to the old one.
 - **Long titles:** add `className="fit"` and `style={fitStyle(text)}` (`lib/format.ts`). The text then shrinks to fit its column. Its container needs `container-type: inline-size` and the element sets `--fit-max`.
 - **Breakpoints:** `980px` (desktop ↔ tablet/phone layout) and `760px` (phone). The crate and archive fill exactly one screen on desktops above 981×640.
@@ -178,6 +189,8 @@ Defined in `convex/schema.ts`. TypeScript types for the site come from it automa
 | `crates` | categories (the divider tabs) | `name`, `order` |
 | `clips` | Archive videos | `src`, `poster`, `title`, `detail`, `alt`, `credit`, `creditUrl`, `order` |
 | `gigs` | upcoming shows | `date` (YYYY-MM-DD), `time`, `act`, `venue`, `city`, `url` |
+| `rolls` | rolls of film | `slug` (/photos#slug), `name`, `stock` (one of `lib/filmStocks.ts`: the canister + the film edge), `camera`, `location`, `date`, `notes`, `published`, `order` |
+| `photos` | the frames on a roll | `roll`, `file` (the image in Convex file storage), `src` (its URL), `name` (the scan's file name), `width`, `height`, `tone` (average colour, shown while loading), `title`, `caption`, `alt`, `frame` (edge number, e.g. 14A), `featured` (home strip), `order` |
 
 To change a table: edit `convex/schema.ts` (and the matching validator in that table's file). `pnpm convex` applies it to development; `npx convex deploy` applies it to production (see below).
 
@@ -231,11 +244,13 @@ Content edits made in `/admin` need no deploy at all.
 | `pnpm check` | typecheck (site + Convex) and lint |
 | `pnpm icons` | regenerates favicon, app icons and the share image from `scripts/brand/` |
 | `pnpm seed` | imports `scripts/seed-data.json` into Convex (for a fresh deployment) |
+| `pnpm photos` | adds a roll of film from image files (see [Everyday tasks](#everyday-tasks)) |
 
 `scripts/`:
 
 - `seed.mjs` and `seed-data.json`: a snapshot of the crates, projects and first clip, used to fill an empty deployment. It's safe to re-run: existing items are kept.
 - `update-projects.mjs`: bulk-update projects from a JSON file or a folder of Markdown write-ups.
+- `import-photos.mjs` (`pnpm photos`): adds a roll of film from scans. For production, run it with the production `NEXT_PUBLIC_CONVEX_URL` and `ADMIN_SECRET`: development and production each have their own photos.
 - `brand/`: the logo (`mark.svg`), app icon (`record.html`) and share image (`og.html`) templates, plus `render.sh`, which renders them (needs Chromium).
 
 Scripts write straight to Convex, so the site's cache doesn't know about their changes. The live site picks them up within an hour, or immediately after you save anything in `/admin`.

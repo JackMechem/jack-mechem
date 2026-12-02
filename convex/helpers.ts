@@ -44,10 +44,10 @@ export function webLink(value: string | undefined, field: string) {
 }
 
 /* ---- Ordering ----
-   Projects, clips and crates have an `order` number; lists are shown lowest
-   first. New items go at the end; ↑ / ↓ swap with the neighbour. */
+   Projects, clips, crates, rolls and photos have an `order` number; lists are
+   shown lowest first. New items go at the end; ↑ / ↓ swap with the neighbour. */
 
-type OrderedTable = "projects" | "clips" | "crates";
+type OrderedTable = "projects" | "clips" | "crates" | "rolls" | "photos";
 
 /** Argument validator for ↑ / ↓. */
 export const direction = v.union(v.literal("up"), v.literal("down"));
